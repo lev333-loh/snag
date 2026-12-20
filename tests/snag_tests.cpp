@@ -93,6 +93,8 @@ if [[ "$url" == *"slow"* ]]; then
   exit 0
 fi
 echo "SNAG_TITLE|Omarchy Demo Clip"
+echo "SNAG_THUMB|https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+echo "SNAG_UPLOADER|Omacom"
 echo "SNAG_PROG| 45.5%| 12.4MiB/s|00:04| 42.8MiB|NA|NA"
 echo "[Merger] Merging formats into mp4"
 echo "SNAG_FILE|/tmp/omarchy-demo-clip.mp4"
@@ -231,6 +233,14 @@ private slots:
         QVERIFY(!Backend::isValidUrl("not a url"));
         QVERIFY(!Backend::isValidUrl(""));
 
+        QCOMPARE(Backend::instantThumbnailForUrl("https://youtu.be/ozfNkwQ5e0s?si=abc"),
+                 QString("https://i.ytimg.com/vi/ozfNkwQ5e0s/hqdefault.jpg"));
+        QCOMPARE(Backend::instantThumbnailForUrl("https://www.youtube.com/watch?v=dQw4w9WgXcQ&t=12"),
+                 QString("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"));
+        QCOMPARE(Backend::instantThumbnailForUrl("https://www.youtube.com/shorts/ozfNkwQ5e0s"),
+                 QString("https://i.ytimg.com/vi/ozfNkwQ5e0s/hqdefault.jpg"));
+        QCOMPARE(Backend::instantThumbnailForUrl("https://example.com/video"), QString());
+
         QCOMPARE(Backend::formatDuration(0), QString());
         QCOMPARE(Backend::formatDuration(65), QString("1:05"));
         QCOMPARE(Backend::formatDuration(3725), QString("1:02:05"));
@@ -341,6 +351,8 @@ private slots:
 
         QTRY_COMPARE(backend.downloads()->itemAt(0)->status, QString("done"));
         QCOMPARE(backend.downloads()->itemAt(0)->outputPath, QString("/tmp/omarchy-demo-clip.mp4"));
+        QCOMPARE(backend.downloads()->itemAt(0)->thumbnailUrl,
+                 QString("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"));
         QCOMPARE(backend.downloads()->itemAt(0)->progress, 1.0);
         QCOMPARE(backend.activeCount(), 0);
         QCOMPARE(backend.completedCount(), 1);

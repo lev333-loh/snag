@@ -161,6 +161,7 @@ public:
 
     // Pure helpers exposed for deterministic unit testing.
     static bool isValidUrl(const QString &text);
+    static QString instantThumbnailForUrl(const QString &text);
     static QString formatDuration(double seconds);
     static QStringList splitShellArgs(const QString &raw);
     static QStringList buildYtDlpArgs(const DownloadRequest &req, const QString &ffmpegDir = {});

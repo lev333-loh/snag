@@ -9,10 +9,12 @@
 #include <QJsonArray>
 #include <QJsonDocument>
 #include <QJsonObject>
+#include <QRegularExpression>
 #include <QSaveFile>
 #include <QStandardPaths>
 #include <QTimer>
 #include <QUrl>
+#include <QUrlQuery>
 #include <QUuid>
 
 #include <cmath>
@@ -323,6 +325,7 @@ void Backend::probeUrl() {
     m_probeStderr.clear();
     m_probing = true;
     m_previewReady = false;
+    m_previewThumbnail = instantThumbnailForUrl(url);
     m_previewError.clear();
     emit previewChanged();
 
@@ -410,10 +413,11 @@ bool Backend::enqueueUrl(const QString &rawUrl) {
     if (m_previewReady && m_probeUrl == url) {
         item.title = m_previewTitle.isEmpty() ? fallbackTitleForUrl(url) : m_previewTitle;
         item.uploader = m_previewUploader;
-        item.thumbnailUrl = m_previewThumbnail;
+        item.thumbnailUrl = m_previewThumbnail.isEmpty() ? instantThumbnailForUrl(url) : m_previewThumbnail;
         item.durationText = m_previewDuration;
     } else {
         item.title = fallbackTitleForUrl(url);
+        item.thumbnailUrl = instantThumbnailForUrl(url);
     }
 
     m_model.prependItem(item);
@@ -584,6 +588,38 @@ bool Backend::isValidUrl(const QString &text) {
     return url.scheme() == QStringLiteral("http") || url.scheme() == QStringLiteral("https");
 }
 
+QString Backend::instantThumbnailForUrl(const QString &text) {
+    const QUrl url(text.trimmed());
+    if (!url.isValid())
+        return {};
+    const QString host = url.host().toLower();
+    static const QRegularExpression ytIdRe(QStringLiteral("^[A-Za-z0-9_-]{11}$"));
+    QString videoId;
+
+    if (host == QStringLiteral("youtu.be") || host == QStringLiteral("www.youtu.be")) {
+        const QStringList segs = url.path().split(QLatin1Char('/'), Qt::SkipEmptyParts);
+        if (!segs.isEmpty())
+            videoId = segs.first();
+    } else if (host == QStringLiteral("youtube.com") || host.endsWith(QStringLiteral(".youtube.com"))) {
+        const QString path = url.path();
+        if (path == QStringLiteral("/watch")) {
+            videoId = QUrlQuery(url).queryItemValue(QStringLiteral("v"));
+        } else {
+            const QStringList segs = path.split(QLatin1Char('/'), Qt::SkipEmptyParts);
+            if (segs.size() >= 2
+                && (segs.first() == QStringLiteral("shorts")
+                    || segs.first() == QStringLiteral("live")
+                    || segs.first() == QStringLiteral("embed"))) {
+                videoId = segs.at(1);
+            }
+        }
+    }
+
+    if (!videoId.isEmpty() && ytIdRe.match(videoId).hasMatch())
+        return QStringLiteral("https://i.ytimg.com/vi/%1/hqdefault.jpg").arg(videoId);
+    return {};
+}
+
 QString Backend::formatDuration(double seconds) {
     if (!std::isfinite(seconds) || seconds <= 0.0)
         return {};
@@ -651,6 +687,8 @@ QStringList Backend::buildYtDlpArgs(const DownloadRequest &req, const QString &f
                            "%(progress._eta_str)s|%(progress._total_bytes_estimate_str)s|"
                            "%(info.playlist_index)s|%(info.n_entries)s")
          << QStringLiteral("--print") << QStringLiteral("before_dl:SNAG_TITLE|%(title)s")
+         << QStringLiteral("--print") << QStringLiteral("before_dl:SNAG_THUMB|%(thumbnail)s")
+         << QStringLiteral("--print") << QStringLiteral("before_dl:SNAG_UPLOADER|%(uploader)s")
          << QStringLiteral("--print") << QStringLiteral("after_move:SNAG_FILE|%(filepath)s");
 
     if (!ffmpegDir.isEmpty())
@@ -889,6 +927,18 @@ void Backend::handleJobStdout(const QString &id) {
                 item->title = title;
                 m_model.notifyRowChanged(row, {DownloadModel::TitleRole});
             }
+        } else if (line.startsWith(QStringLiteral("SNAG_THUMB|"))) {
+            const QString thumb = cleanField(line.mid(11));
+            if (!thumb.isEmpty()) {
+                item->thumbnailUrl = thumb;
+                m_model.notifyRowChanged(row, {DownloadModel::ThumbnailUrlRole});
+            }
+        } else if (line.startsWith(QStringLiteral("SNAG_UPLOADER|"))) {
+            const QString uploader = cleanField(line.mid(14));
+            if (!uploader.isEmpty()) {
+                item->uploader = uploader;
+                m_model.notifyRowChanged(row, {DownloadModel::UploaderRole});
+            }
         } else if (line.startsWith(QStringLiteral("SNAG_FILE|"))) {
             const QString filePath = cleanField(line.mid(10));
             if (!filePath.isEmpty()) {
@@ -1003,7 +1053,25 @@ void Backend::handleProbeFinished(int exitCode, QProcess::ExitStatus exitStatus)
     if (m_previewUploader.isEmpty())
         m_previewUploader = obj.value(QStringLiteral("channel")).toString().trimmed();
     m_previewDuration = formatDuration(obj.value(QStringLiteral("duration")).toDouble(0.0));
-    m_previewThumbnail = obj.value(QStringLiteral("thumbnail")).toString().trimmed();
+    QString thumb = obj.value(QStringLiteral("thumbnail")).toString().trimmed();
+    if (thumb.isEmpty()) {
+        const QJsonArray thumbs = obj.value(QStringLiteral("thumbnails")).toArray();
+        if (!thumbs.isEmpty())
+            thumb = thumbs.last().toObject().value(QStringLiteral("url")).toString().trimmed();
+    }
+    if (thumb.isEmpty()) {
+        const QJsonArray entries = obj.value(QStringLiteral("entries")).toArray();
+        if (!entries.isEmpty()) {
+            const QJsonObject first = entries.first().toObject();
+            thumb = first.value(QStringLiteral("thumbnail")).toString().trimmed();
+            if (thumb.isEmpty()) {
+                const QJsonArray ethumbs = first.value(QStringLiteral("thumbnails")).toArray();
+                if (!ethumbs.isEmpty())
+                    thumb = ethumbs.last().toObject().value(QStringLiteral("url")).toString().trimmed();
+            }
+        }
+    }
+    m_previewThumbnail = thumb.isEmpty() ? instantThumbnailForUrl(m_probeUrl) : thumb;
     m_previewSite = obj.value(QStringLiteral("extractor_key")).toString().trimmed();
     m_previewIsPlaylist = obj.value(QStringLiteral("_type")).toString() == QStringLiteral("playlist");
     m_previewPlaylistCount = obj.value(QStringLiteral("entries")).toArray().size();
@@ -1071,8 +1139,12 @@ void Backend::loadState() {
     QVector<DownloadItem> loaded;
     const QJsonArray arr = root.value(QStringLiteral("history")).toArray();
     for (const QJsonValue &val : arr) {
-        if (val.isObject())
-            loaded.append(DownloadItem::fromJson(val.toObject()));
+        if (val.isObject()) {
+            DownloadItem item = DownloadItem::fromJson(val.toObject());
+            if (item.thumbnailUrl.isEmpty())
+                item.thumbnailUrl = instantThumbnailForUrl(item.request.url);
+            loaded.append(item);
+        }
     }
     m_model.setItems(loaded);
     m_loadingState = false;

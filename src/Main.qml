@@ -138,7 +138,7 @@ ApplicationWindow {
     // Debounce live metadata probing when the user types or pastes a URL.
     Timer {
         id: probeTimer
-        interval: 650
+        interval: 250
         repeat: false
         onTriggered: backend.probeUrl()
     }
@@ -513,7 +513,7 @@ ApplicationWindow {
                     spacing: 12
 
                     Rectangle {
-                        visible: backend.previewReady
+                        visible: backend.previewThumbnail !== ""
                         Layout.preferredWidth: 112
                         Layout.preferredHeight: 63
                         radius: win.smallRadius
@@ -523,6 +523,8 @@ ApplicationWindow {
                         Image {
                             anchors.fill: parent
                             source: backend.previewThumbnail
+                            sourceSize.width: 224
+                            sourceSize.height: 126
                             fillMode: Image.PreserveAspectCrop
                             asynchronous: true
                         }
@@ -859,6 +861,8 @@ ApplicationWindow {
                                         id: thumbImg
                                         anchors.fill: parent
                                         source: thumbnailUrl
+                                        sourceSize.width: 160
+                                        sourceSize.height: 90
                                         fillMode: Image.PreserveAspectCrop
                                         asynchronous: true
                                     }
