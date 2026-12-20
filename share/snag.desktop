@@ -1,0 +1,13 @@
+[Desktop Entry]
+Type=Application
+Name=Snag
+Comment=Minimalist media downloader powered by yt-dlp
+Comment[da]=Minimalistisk mediedownloader drevet af yt-dlp
+Comment[ru]=Минималистичный загрузчик видео и аудио на базе yt-dlp
+Comment[ar]=أداة تنزيل وسائط بسيطة تعتمد على yt-dlp
+Exec=snag %u
+Icon=snag
+Terminal=false
+Categories=AudioVideo;
+StartupWMClass=snag
+Keywords=youtube;video;audio;download;yt-dlp;media;
