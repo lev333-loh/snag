@@ -93,7 +93,7 @@ if [[ "$url" == *"slow"* ]]; then
   exit 0
 fi
 echo "SNAG_TITLE|Omarchy Demo Clip"
-echo "SNAG_THUMB|https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"
+echo "SNAG_THUMB|qrc:/snag.svg"
 echo "SNAG_UPLOADER|Omacom"
 echo "SNAG_PROG| 45.5%| 12.4MiB/s|00:04| 42.8MiB|NA|NA"
 echo "[Merger] Merging formats into mp4"
@@ -361,8 +361,7 @@ private slots:
 
         QTRY_COMPARE(backend.downloads()->itemAt(0)->status, QString("done"));
         QCOMPARE(backend.downloads()->itemAt(0)->outputPath, QString("/tmp/omarchy-demo-clip.mp4"));
-        QCOMPARE(backend.downloads()->itemAt(0)->thumbnailUrl,
-                 QString("https://i.ytimg.com/vi/dQw4w9WgXcQ/hqdefault.jpg"));
+        QCOMPARE(backend.downloads()->itemAt(0)->thumbnailUrl, QString("qrc:/snag.svg"));
         QCOMPARE(backend.downloads()->itemAt(0)->progress, 1.0);
         QCOMPARE(backend.activeCount(), 0);
         QCOMPARE(backend.completedCount(), 1);
@@ -407,6 +406,12 @@ private slots:
         QVERIFY(!backend.hasFfmpeg());
         QVERIFY(!backend.enqueueUrl("https://youtu.be/abc"));
         QCOMPARE(backend.bannerError(), QString("missing_ytdlp"));
+
+        // Browser profile detection finds only browsers present under the given home dir.
+        QVERIFY(QDir(dir.path()).mkpath(".mozilla/firefox"));
+        QVERIFY(QDir(dir.path()).mkpath(".config/BraveSoftware/Brave-Browser"));
+        QCOMPARE(Backend::detectInstalledBrowsers(dir.path(), false),
+                 (QStringList{"firefox", "brave"}));
     }
 
     void themeFallsBack() {
@@ -614,7 +619,7 @@ private slots:
         QVERIFY(emptyState->isVisible());
 
         // Highlighted primary button reads on the accent once enabled.
-        backend.setUrlInput("https://youtu.be/demo123");
+        backend.setUrlInput("https://example.com/demo123");
         auto *snagButton = item(window->contentItem(), "snagButton");
         QVERIFY(snagButton);
         QCOMPARE(snagButton->property("contentItem").value<QQuickItem *>()->property("color").value<QColor>(),

@@ -1,4 +1,5 @@
 {
+  "%1 (not found)": "%1 (غير موجود)",
   "%Ln active": {
     "zero": "%Ln نشط",
     "one": "%Ln نشط",
@@ -20,6 +21,7 @@
   "Auto-generated subs": "ترجمة تلقائية",
   "Best": "الأفضل",
   "Browser TLS impersonation": "محاكاة TLS للمتصفح",
+  "Browser TLS impersonation (needs python-curl_cffi)": "محاكاة TLS (يتطلب python-curl_cffi)",
   "Cancel": "إلغاء",
   "Canceled": "ملغى",
   "Choose download folder": "اختر مجلد التنزيل",

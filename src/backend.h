@@ -27,6 +27,7 @@ class Backend : public QObject {
     Q_PROPERTY(bool hasYtDlp READ hasYtDlp NOTIFY toolsChanged)
     Q_PROPERTY(bool hasFfmpeg READ hasFfmpeg NOTIFY toolsChanged)
     Q_PROPERTY(bool hasImpersonate READ hasImpersonate NOTIFY toolsChanged)
+    Q_PROPERTY(QStringList installedBrowsers READ installedBrowsers NOTIFY toolsChanged)
     Q_PROPERTY(QString bannerError READ bannerError NOTIFY bannerErrorChanged)
 
     // Live URL probe / preview
@@ -87,6 +88,7 @@ public:
     bool hasYtDlp() const { return !m_ytDlpPath.isEmpty(); }
     bool hasFfmpeg() const { return !m_ffmpegPath.isEmpty(); }
     bool hasImpersonate() const { return m_hasImpersonate; }
+    QStringList installedBrowsers() const { return m_installedBrowsers; }
     QString bannerError() const { return m_bannerError; }
 
     bool probing() const { return m_probing; }
@@ -171,6 +173,7 @@ public:
     static QStringList splitShellArgs(const QString &raw);
     static QString impersonateTargetForBrowser(const QString &browser);
     static bool detectImpersonateSupport();
+    static QStringList detectInstalledBrowsers(const QString &homeDir = {}, bool checkPath = true);
     static QStringList buildYtDlpArgs(const DownloadRequest &req, const QString &ffmpegDir = {},
                                       bool allowImpersonate = true);
     static bool parseProgressLine(const QString &line, ProgressUpdate *out);
@@ -211,6 +214,7 @@ private:
     QString m_ytDlpPath;
     QString m_ffmpegPath;
     bool m_hasImpersonate = false;
+    QStringList m_installedBrowsers;
     FilePicker *m_filePicker = nullptr;
 
     QString m_urlInput;

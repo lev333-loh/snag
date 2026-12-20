@@ -47,14 +47,28 @@ ApplicationWindow {
     ]
     readonly property var videoContainers: ["mp4", "mkv", "webm"]
     readonly property var audioFormats: ["mp3", "m4a", "opus", "flac", "wav"]
-    readonly property var cookieBrowsers: [
-        { id: "none", label: qsTr("No browser") },
-        { id: "firefox", label: "Firefox" },
-        { id: "chrome", label: "Chrome" },
-        { id: "chromium", label: "Chromium" },
-        { id: "brave", label: "Brave" },
-        { id: "edge", label: "Edge" }
-    ]
+    readonly property var cookieBrowsers: {
+        // Touch translator.language so labels re-translate on live language switches.
+        void translator.language
+        const defs = [
+            { id: "firefox", name: "Firefox" },
+            { id: "chrome", name: "Chrome" },
+            { id: "chromium", name: "Chromium" },
+            { id: "brave", name: "Brave" },
+            { id: "edge", name: "Edge" }
+        ]
+        const installed = backend.installedBrowsers
+        let list = [{ id: "none", label: qsTr("No browser") }]
+        let missing = []
+        for (let i = 0; i < defs.length; ++i) {
+            const d = defs[i]
+            if (installed.indexOf(d.id) >= 0)
+                list.push({ id: d.id, label: d.name })
+            else
+                missing.push({ id: d.id, label: qsTr("%1 (not found)").arg(d.name) })
+        }
+        return list.concat(missing)
+    }
 
     function indexForId(list, target) {
         for (let i = 0; i < list.length; ++i) {
@@ -728,8 +742,10 @@ ApplicationWindow {
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
                             enabled: backend.hasImpersonate && backend.cookiesBrowser !== "none"
-                            text: qsTr("Browser TLS impersonation")
-                            checked: backend.impersonateBrowser
+                            text: backend.hasImpersonate
+                                ? qsTr("Browser TLS impersonation")
+                                : qsTr("Browser TLS impersonation (needs python-curl_cffi)")
+                            checked: backend.impersonateBrowser && backend.hasImpersonate
                             topPadding: 2
                             bottomPadding: 2
                             focusPolicy: Qt.NoFocus

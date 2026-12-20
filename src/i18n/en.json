@@ -1,4 +1,5 @@
 {
+  "%1 (not found)": "%1 (not found)",
   "%Ln active": {
     "one": "%Ln active",
     "other": "%Ln active"
@@ -12,6 +13,7 @@
   "Auto-generated subs": "Auto-generated subs",
   "Best": "Best",
   "Browser TLS impersonation": "Browser TLS impersonation",
+  "Browser TLS impersonation (needs python-curl_cffi)": "Browser TLS impersonation (needs python-curl_cffi)",
   "Cancel": "Cancel",
   "Canceled": "Canceled",
   "Choose download folder": "Choose download folder",

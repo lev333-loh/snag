@@ -1,4 +1,5 @@
 {
+  "%1 (not found)": "%1 (ikke fundet)",
   "%Ln active": {
     "one": "%Ln aktiv",
     "other": "%Ln aktive"
@@ -12,6 +13,7 @@
   "Auto-generated subs": "Autogenererede undertekster",
   "Best": "Bedste",
   "Browser TLS impersonation": "Browser-TLS-efterligning",
+  "Browser TLS impersonation (needs python-curl_cffi)": "Browser-TLS-efterligning (kræver python-curl_cffi)",
   "Cancel": "Annuller",
   "Canceled": "Annulleret",
   "Choose download folder": "Vælg downloadmappe",

@@ -64,6 +64,7 @@ Backend::Backend(const QString &stateFile, const QString &ytDlpBinary,
     , m_ytDlpPath(resolveExecutable(ytDlpBinary, QStringLiteral("yt-dlp")))
     , m_ffmpegPath(resolveExecutable(ffmpegBinary, QStringLiteral("ffmpeg")))
     , m_hasImpersonate(detectImpersonateSupport())
+    , m_installedBrowsers(detectInstalledBrowsers())
     , m_filePicker(filePicker ? filePicker : new PortalFilePicker(this))
     , m_outputDir(defaultDownloadsDir()) {
     if (m_filePicker->parent() == nullptr)
@@ -723,6 +724,60 @@ bool Backend::detectImpersonateSupport() {
         }
     }
     return false;
+}
+
+QStringList Backend::detectInstalledBrowsers(const QString &homeDir, bool checkPath) {
+    const QString home = homeDir.isEmpty() ? QDir::homePath() : homeDir;
+    struct Candidate {
+        const char *id;
+        QStringList profileDirs;
+        QStringList binaries;
+    };
+    const QList<Candidate> candidates = {
+        {"firefox",
+         {home + QStringLiteral("/.mozilla/firefox"),
+          home + QStringLiteral("/.config/mozilla/firefox"),
+          home + QStringLiteral("/.var/app/org.mozilla.firefox/.mozilla/firefox")},
+         {QStringLiteral("firefox")}},
+        {"chrome",
+         {home + QStringLiteral("/.config/google-chrome"),
+          home + QStringLiteral("/.var/app/com.google.Chrome/config/google-chrome")},
+         {QStringLiteral("google-chrome-stable"), QStringLiteral("google-chrome")}},
+        {"chromium",
+         {home + QStringLiteral("/.config/chromium"),
+          home + QStringLiteral("/.var/app/org.chromium.Chromium/config/chromium")},
+         {QStringLiteral("chromium")}},
+        {"brave",
+         {home + QStringLiteral("/.config/BraveSoftware/Brave-Browser"),
+          home + QStringLiteral("/.var/app/com.brave.Browser/config/BraveSoftware/Brave-Browser")},
+         {QStringLiteral("brave"), QStringLiteral("brave-browser")}},
+        {"edge",
+         {home + QStringLiteral("/.config/microsoft-edge"),
+          home + QStringLiteral("/.var/app/com.microsoft.Edge/config/microsoft-edge")},
+         {QStringLiteral("microsoft-edge-stable"), QStringLiteral("microsoft-edge")}},
+    };
+
+    QStringList found;
+    for (const Candidate &c : candidates) {
+        bool present = false;
+        for (const QString &dirPath : c.profileDirs) {
+            if (QDir(dirPath).exists()) {
+                present = true;
+                break;
+            }
+        }
+        if (!present && checkPath) {
+            for (const QString &bin : c.binaries) {
+                if (!QStandardPaths::findExecutable(bin).isEmpty()) {
+                    present = true;
+                    break;
+                }
+            }
+        }
+        if (present)
+            found << QString::fromLatin1(c.id);
+    }
+    return found;
 }
 
 QStringList Backend::buildYtDlpArgs(const DownloadRequest &req, const QString &ffmpegDir,

@@ -1,4 +1,5 @@
 {
+  "%1 (not found)": "%1 (не найден)",
   "%Ln active": {
     "one": "%Ln активная",
     "few": "%Ln активные",
@@ -16,6 +17,7 @@
   "Auto-generated subs": "Автосубтитры",
   "Best": "Лучшее",
   "Browser TLS impersonation": "Имитация TLS браузера",
+  "Browser TLS impersonation (needs python-curl_cffi)": "Имитация TLS (нужен python-curl_cffi)",
   "Cancel": "Отмена",
   "Canceled": "Отменено",
   "Choose download folder": "Выбрать папку загрузки",
