@@ -7,8 +7,8 @@ Snag follows your Omarchy theme palette (dark and light), Hyprland window roundi
 ## Features
 
 - **1,000+ sites** via `yt-dlp`: YouTube, TikTok, X, Twitch, Instagram, Reddit, SoundCloud, and more.
-- **Minimalist quick bar**: Video (`Best`, `4K`, `1440p`, `1080p`, `720p`, `480p` in `MP4`/`MKV`/`WebM`) or Audio (`MP3`, `M4A`, `Opus`, `FLAC`, `WAV`), plus live metadata preview on paste.
-- **Full downloader options (`O`)**: subtitles & auto-subs, thumbnail/metadata/chapter embedding, SponsorBlock segment removal, playlist mode & item ranges, clip time ranges (`--download-sections`), browser cookies (`Firefox`, `Chrome`, `Chromium`, `Brave`, `Edge`), speed limit, parallel downloads (1–4), custom filename template, and extra `yt-dlp` flags.
+- **Minimalist quick bar**: Video (`Best`, `4K`, `1440p`, `1080p`, `720p`, `480p` in `MP4`/`MKV`/`WebM`) or Audio (`MP3`, `M4A`, `Opus`, `FLAC`, `WAV`), one-click browser selector (auto-cookies + matching TLS impersonation via `curl_cffi`), plus live metadata preview on paste.
+- **Full downloader options (`O`)**: subtitles & auto-subs, thumbnail/metadata/chapter embedding, SponsorBlock segment removal, playlist mode & item ranges, clip time ranges (`--download-sections`), browser TLS impersonation toggle, speed limit, parallel downloads (1–4), custom filename template, and extra `yt-dlp` flags.
 - **Live Omarchy integration**: native Qt Quick + Material UI following `colors.toml`, Hyprland corner rounding, Omarchy language (with RTL support), and `xdg-desktop-portal` folder picker.
 
 ## Keyboard Shortcuts

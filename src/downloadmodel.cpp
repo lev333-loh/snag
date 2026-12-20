@@ -20,6 +20,7 @@ QJsonObject DownloadRequest::toJson() const {
     obj.insert(QStringLiteral("playlistItems"), playlistItems);
     obj.insert(QStringLiteral("clipSection"), clipSection);
     obj.insert(QStringLiteral("cookiesBrowser"), cookiesBrowser);
+    obj.insert(QStringLiteral("impersonate"), impersonate);
     obj.insert(QStringLiteral("speedLimit"), speedLimit);
     obj.insert(QStringLiteral("filenameTemplate"), filenameTemplate);
     obj.insert(QStringLiteral("extraArgs"), extraArgs);
@@ -44,6 +45,7 @@ DownloadRequest DownloadRequest::fromJson(const QJsonObject &obj) {
     req.playlistItems = obj.value(QStringLiteral("playlistItems")).toString();
     req.clipSection = obj.value(QStringLiteral("clipSection")).toString();
     req.cookiesBrowser = obj.value(QStringLiteral("cookiesBrowser")).toString(QStringLiteral("none"));
+    req.impersonate = obj.value(QStringLiteral("impersonate")).toBool(true);
     req.speedLimit = obj.value(QStringLiteral("speedLimit")).toString();
     req.filenameTemplate = obj.value(QStringLiteral("filenameTemplate")).toString();
     req.extraArgs = obj.value(QStringLiteral("extraArgs")).toString();

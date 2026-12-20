@@ -26,6 +26,7 @@ class Backend : public QObject {
     Q_PROPERTY(QString urlInput READ urlInput WRITE setUrlInput NOTIFY urlInputChanged)
     Q_PROPERTY(bool hasYtDlp READ hasYtDlp NOTIFY toolsChanged)
     Q_PROPERTY(bool hasFfmpeg READ hasFfmpeg NOTIFY toolsChanged)
+    Q_PROPERTY(bool hasImpersonate READ hasImpersonate NOTIFY toolsChanged)
     Q_PROPERTY(QString bannerError READ bannerError NOTIFY bannerErrorChanged)
 
     // Live URL probe / preview
@@ -59,6 +60,7 @@ class Backend : public QObject {
     Q_PROPERTY(QString playlistItems READ playlistItems WRITE setPlaylistItems NOTIFY optionsChanged)
     Q_PROPERTY(QString clipSection READ clipSection WRITE setClipSection NOTIFY optionsChanged)
     Q_PROPERTY(QString cookiesBrowser READ cookiesBrowser WRITE setCookiesBrowser NOTIFY optionsChanged)
+    Q_PROPERTY(bool impersonateBrowser READ impersonateBrowser WRITE setImpersonateBrowser NOTIFY optionsChanged)
     Q_PROPERTY(QString speedLimit READ speedLimit WRITE setSpeedLimit NOTIFY optionsChanged)
     Q_PROPERTY(QString filenameTemplate READ filenameTemplate WRITE setFilenameTemplate NOTIFY optionsChanged)
     Q_PROPERTY(QString extraArgs READ extraArgs WRITE setExtraArgs NOTIFY optionsChanged)
@@ -84,6 +86,7 @@ public:
 
     bool hasYtDlp() const { return !m_ytDlpPath.isEmpty(); }
     bool hasFfmpeg() const { return !m_ffmpegPath.isEmpty(); }
+    bool hasImpersonate() const { return m_hasImpersonate; }
     QString bannerError() const { return m_bannerError; }
 
     bool probing() const { return m_probing; }
@@ -129,6 +132,8 @@ public:
     void setClipSection(const QString &v);
     QString cookiesBrowser() const { return m_cookiesBrowser; }
     void setCookiesBrowser(const QString &v);
+    bool impersonateBrowser() const { return m_impersonateBrowser; }
+    void setImpersonateBrowser(bool v);
     QString speedLimit() const { return m_speedLimit; }
     void setSpeedLimit(const QString &v);
     QString filenameTemplate() const { return m_filenameTemplate; }
@@ -164,7 +169,10 @@ public:
     static QString instantThumbnailForUrl(const QString &text);
     static QString formatDuration(double seconds);
     static QStringList splitShellArgs(const QString &raw);
-    static QStringList buildYtDlpArgs(const DownloadRequest &req, const QString &ffmpegDir = {});
+    static QString impersonateTargetForBrowser(const QString &browser);
+    static bool detectImpersonateSupport();
+    static QStringList buildYtDlpArgs(const DownloadRequest &req, const QString &ffmpegDir = {},
+                                      bool allowImpersonate = true);
     static bool parseProgressLine(const QString &line, ProgressUpdate *out);
 
 signals:
@@ -202,6 +210,7 @@ private:
     QString m_stateFile;
     QString m_ytDlpPath;
     QString m_ffmpegPath;
+    bool m_hasImpersonate = false;
     FilePicker *m_filePicker = nullptr;
 
     QString m_urlInput;
@@ -240,6 +249,7 @@ private:
     QString m_playlistItems;
     QString m_clipSection;
     QString m_cookiesBrowser = QStringLiteral("none");
+    bool m_impersonateBrowser = true;
     QString m_speedLimit;
     QString m_filenameTemplate;
     QString m_extraArgs;

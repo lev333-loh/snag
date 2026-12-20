@@ -284,11 +284,21 @@ private slots:
         QVERIFY(args.contains("--force-keyframes-at-cuts"));
         QVERIFY(args.contains("--cookies-from-browser"));
         QVERIFY(args.contains("firefox"));
+        QVERIFY(args.contains("--impersonate"));
+        QCOMPARE(args.at(args.indexOf("--impersonate") + 1), QString("firefox"));
         QVERIFY(args.contains("--limit-rate"));
         QVERIFY(args.contains("5M"));
         QVERIFY(args.contains("/tmp/downloads/%(title)s [%(id)s].%(ext)s"));
         QVERIFY(args.contains("--retries"));
         QCOMPARE(args.last(), QString("https://youtu.be/abc123"));
+
+        QCOMPARE(Backend::impersonateTargetForBrowser("firefox"), QString("firefox"));
+        QCOMPARE(Backend::impersonateTargetForBrowser("brave"), QString("chrome"));
+        QCOMPARE(Backend::impersonateTargetForBrowser("edge"), QString("edge"));
+        QCOMPARE(Backend::impersonateTargetForBrowser("none"), QString());
+
+        const QStringList noImpArgs = Backend::buildYtDlpArgs(video, "/usr/bin", false);
+        QVERIFY(!noImpArgs.contains("--impersonate"));
 
         DownloadRequest audio;
         audio.url = "https://youtu.be/abc123";

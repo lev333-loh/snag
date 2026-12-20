@@ -23,6 +23,7 @@ struct DownloadRequest {
     QString playlistItems;
     QString clipSection;
     QString cookiesBrowser = QStringLiteral("none");
+    bool impersonate = true;
     QString speedLimit;
     QString filenameTemplate;
     QString extraArgs;

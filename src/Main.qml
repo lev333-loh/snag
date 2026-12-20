@@ -48,7 +48,7 @@ ApplicationWindow {
     readonly property var videoContainers: ["mp4", "mkv", "webm"]
     readonly property var audioFormats: ["mp3", "m4a", "opus", "flac", "wav"]
     readonly property var cookieBrowsers: [
-        { id: "none", label: qsTr("No cookies") },
+        { id: "none", label: qsTr("No browser") },
         { id: "firefox", label: "Firefox" },
         { id: "chrome", label: "Chrome" },
         { id: "chromium", label: "Chromium" },
@@ -461,6 +461,23 @@ ApplicationWindow {
                     }
                 }
 
+                ComboBox {
+                    id: browserBox
+                    objectName: "browserBox"
+                    implicitWidth: 136
+                    implicitHeight: 38
+                    model: win.cookieBrowsers
+                    textRole: "label"
+                    currentIndex: win.indexForId(win.cookieBrowsers, backend.cookiesBrowser)
+                    Material.roundedScale: theme.radius
+                    focusPolicy: Qt.NoFocus
+                    onActivated: function(idx) {
+                        backend.cookiesBrowser = win.cookieBrowsers[idx].id
+                        if (backend.urlInput.trim().length > 0)
+                            backend.probeUrl()
+                    }
+                }
+
                 Item { Layout.fillWidth: true }
 
                 Button {
@@ -706,17 +723,17 @@ ApplicationWindow {
                             onTextEdited: backend.playlistItems = text
                         }
 
-                        ComboBox {
+                        CheckBox {
+                            objectName: "impersonateCheck"
                             Layout.fillWidth: true
                             Layout.preferredWidth: 1
-                            model: win.cookieBrowsers
-                            textRole: "label"
-                            currentIndex: win.indexForId(win.cookieBrowsers, backend.cookiesBrowser)
-                            Material.roundedScale: theme.radius
+                            enabled: backend.hasImpersonate && backend.cookiesBrowser !== "none"
+                            text: qsTr("Browser TLS impersonation")
+                            checked: backend.impersonateBrowser
+                            topPadding: 2
+                            bottomPadding: 2
                             focusPolicy: Qt.NoFocus
-                            onActivated: function(idx) {
-                                backend.cookiesBrowser = win.cookieBrowsers[idx].id
-                            }
+                            onToggled: backend.impersonateBrowser = checked
                         }
 
                         TextField {

@@ -27,8 +27,8 @@ constexpr int kMaxPersistedItems = 50;
 
 QString cleanField(const QString &raw) {
     const QString trimmed = raw.trimmed();
-    if (trimmed.isEmpty() || trimmed == QStringLiteral("NA") || trimmed == QStringLiteral("None")
-        || trimmed == QStringLiteral("Unknown")) {
+    if (trimmed.isEmpty() || trimmed == QStringLiteral("NA") || trimmed == QStringLiteral("N/A")
+        || trimmed == QStringLiteral("None") || trimmed == QStringLiteral("Unknown")) {
         return {};
     }
     return trimmed;
@@ -63,6 +63,7 @@ Backend::Backend(const QString &stateFile, const QString &ytDlpBinary,
     , m_stateFile(stateFile.isEmpty() ? defaultStatePath() : stateFile)
     , m_ytDlpPath(resolveExecutable(ytDlpBinary, QStringLiteral("yt-dlp")))
     , m_ffmpegPath(resolveExecutable(ffmpegBinary, QStringLiteral("ffmpeg")))
+    , m_hasImpersonate(detectImpersonateSupport())
     , m_filePicker(filePicker ? filePicker : new PortalFilePicker(this))
     , m_outputDir(defaultDownloadsDir()) {
     if (m_filePicker->parent() == nullptr)
@@ -222,6 +223,14 @@ void Backend::setCookiesBrowser(const QString &v) {
     saveState();
 }
 
+void Backend::setImpersonateBrowser(bool v) {
+    if (m_impersonateBrowser == v)
+        return;
+    m_impersonateBrowser = v;
+    emit optionsChanged();
+    saveState();
+}
+
 void Backend::setSpeedLimit(const QString &v) {
     if (m_speedLimit == v)
         return;
@@ -360,6 +369,11 @@ void Backend::probeUrl() {
     };
     if (m_cookiesBrowser != QStringLiteral("none")) {
         args << QStringLiteral("--cookies-from-browser") << m_cookiesBrowser;
+        if (m_impersonateBrowser && m_hasImpersonate) {
+            const QString target = impersonateTargetForBrowser(m_cookiesBrowser);
+            if (!target.isEmpty())
+                args << QStringLiteral("--impersonate") << target;
+        }
     }
     args << QStringLiteral("--") << url;
 
@@ -470,6 +484,12 @@ void Backend::retryDownload(const QString &id) {
     if (!item)
         return;
 
+    // Pick up updated browser cookies/impersonation and output folder on retry
+    // so switching browser after a 403 immediately applies to the retried item.
+    item->request.cookiesBrowser = m_cookiesBrowser;
+    item->request.impersonate = m_impersonateBrowser;
+    item->request.outputDir = m_outputDir;
+
     item->status = QStringLiteral("queued");
     item->progress = 0.0;
     item->speedText.clear();
@@ -551,6 +571,7 @@ void Backend::resetProOptions() {
     m_playlistItems.clear();
     m_clipSection.clear();
     m_cookiesBrowser = QStringLiteral("none");
+    m_impersonateBrowser = true;
     m_speedLimit.clear();
     m_filenameTemplate.clear();
     m_extraArgs.clear();
@@ -677,7 +698,35 @@ QStringList Backend::splitShellArgs(const QString &raw) {
     return result;
 }
 
-QStringList Backend::buildYtDlpArgs(const DownloadRequest &req, const QString &ffmpegDir) {
+QString Backend::impersonateTargetForBrowser(const QString &browser) {
+    const QString b = browser.trimmed().toLower();
+    if (b == QStringLiteral("firefox"))
+        return QStringLiteral("firefox");
+    if (b == QStringLiteral("edge"))
+        return QStringLiteral("edge");
+    if (b == QStringLiteral("chrome") || b == QStringLiteral("chromium") || b == QStringLiteral("brave"))
+        return QStringLiteral("chrome");
+    return {};
+}
+
+bool Backend::detectImpersonateSupport() {
+    const QStringList roots = {
+        QStringLiteral("/usr/lib"),
+        QDir::homePath() + QStringLiteral("/.local/lib"),
+    };
+    for (const QString &root : roots) {
+        const QDir dir(root);
+        const QStringList pyDirs = dir.entryList({QStringLiteral("python3*")}, QDir::Dirs | QDir::NoDotAndDotDot);
+        for (const QString &py : pyDirs) {
+            if (QFileInfo::exists(dir.filePath(py + QStringLiteral("/site-packages/curl_cffi"))))
+                return true;
+        }
+    }
+    return false;
+}
+
+QStringList Backend::buildYtDlpArgs(const DownloadRequest &req, const QString &ffmpegDir,
+                                    bool allowImpersonate) {
     QStringList args;
     args << QStringLiteral("--newline")
          << QStringLiteral("--progress")
@@ -758,8 +807,14 @@ QStringList Backend::buildYtDlpArgs(const DownloadRequest &req, const QString &f
              << QStringLiteral("--force-keyframes-at-cuts");
     }
 
-    if (!req.cookiesBrowser.isEmpty() && req.cookiesBrowser != QStringLiteral("none"))
+    if (!req.cookiesBrowser.isEmpty() && req.cookiesBrowser != QStringLiteral("none")) {
         args << QStringLiteral("--cookies-from-browser") << req.cookiesBrowser;
+        if (req.impersonate && allowImpersonate) {
+            const QString target = impersonateTargetForBrowser(req.cookiesBrowser);
+            if (!target.isEmpty())
+                args << QStringLiteral("--impersonate") << target;
+        }
+    }
 
     if (!req.speedLimit.trimmed().isEmpty())
         args << QStringLiteral("--limit-rate") << req.speedLimit.trimmed();
@@ -819,6 +874,7 @@ DownloadRequest Backend::currentRequest(const QString &url) const {
     req.playlistItems = m_playlistItems;
     req.clipSection = m_clipSection;
     req.cookiesBrowser = m_cookiesBrowser;
+    req.impersonate = m_impersonateBrowser;
     req.speedLimit = m_speedLimit;
     req.filenameTemplate = m_filenameTemplate;
     req.extraArgs = m_extraArgs;
@@ -887,7 +943,7 @@ void Backend::startJob(const QString &id) {
     });
 
     const QString ffmpegDir = m_ffmpegPath.isEmpty() ? QString() : QFileInfo(m_ffmpegPath).absolutePath();
-    process->start(m_ytDlpPath, buildYtDlpArgs(item->request, ffmpegDir));
+    process->start(m_ytDlpPath, buildYtDlpArgs(item->request, ffmpegDir, m_hasImpersonate));
 }
 
 void Backend::handleJobStdout(const QString &id) {
@@ -1130,6 +1186,7 @@ void Backend::loadState() {
         m_playlistItems = opts.value(QStringLiteral("playlistItems")).toString(m_playlistItems);
         m_clipSection = opts.value(QStringLiteral("clipSection")).toString(m_clipSection);
         m_cookiesBrowser = opts.value(QStringLiteral("cookiesBrowser")).toString(m_cookiesBrowser);
+        m_impersonateBrowser = opts.value(QStringLiteral("impersonateBrowser")).toBool(m_impersonateBrowser);
         m_speedLimit = opts.value(QStringLiteral("speedLimit")).toString(m_speedLimit);
         m_filenameTemplate = opts.value(QStringLiteral("filenameTemplate")).toString(m_filenameTemplate);
         m_extraArgs = opts.value(QStringLiteral("extraArgs")).toString(m_extraArgs);
@@ -1172,6 +1229,7 @@ void Backend::saveState() const {
     opts.insert(QStringLiteral("playlistItems"), m_playlistItems);
     opts.insert(QStringLiteral("clipSection"), m_clipSection);
     opts.insert(QStringLiteral("cookiesBrowser"), m_cookiesBrowser);
+    opts.insert(QStringLiteral("impersonateBrowser"), m_impersonateBrowser);
     opts.insert(QStringLiteral("speedLimit"), m_speedLimit);
     opts.insert(QStringLiteral("filenameTemplate"), m_filenameTemplate);
     opts.insert(QStringLiteral("extraArgs"), m_extraArgs);
