@@ -1,8 +1,14 @@
 # Snag
 
+![Snag live media preview](docs/screenshots/01-preview.png)
+
 Minimalist media downloader for [Omarchy](https://omarchy.org/), powered by `yt-dlp` and `ffmpeg`.
 
 Snag follows your Omarchy theme palette (dark and light), Hyprland window rounding, and system language live. Its default window stays clean and distraction-free, while a collapsible **Options** drawer (`O`) unlocks full downloader controls: 4K/1080p/720p video containers, lossless/compressed audio extraction, subtitles, SponsorBlock, playlist ranges, clip trimming, browser cookies, rate limiting, parallel queue, and custom `yt-dlp` flags.
+
+![Snag options drawer](docs/screenshots/02-options.png)
+
+![Snag completed download](docs/screenshots/04-completed.png)
 
 ## Features
 

@@ -1103,6 +1103,9 @@ ApplicationWindow {
         modal: true
         focus: true
         padding: 24
+        Overlay.modal: Rectangle {
+            color: Qt.rgba(0, 0, 0, theme.light ? 0.35 : 0.65)
+        }
         background: Rectangle {
             color: theme.background
             border.color: theme.colors.selection || win.borderColor
@@ -1160,6 +1163,9 @@ ApplicationWindow {
         focus: true
         title: qsTr("Downloads in progress")
         Material.roundedScale: theme.radius
+        Overlay.modal: Rectangle {
+            color: Qt.rgba(0, 0, 0, theme.light ? 0.35 : 0.65)
+        }
         background: Rectangle {
             color: theme.background
             border.color: theme.colors.selection || win.borderColor
